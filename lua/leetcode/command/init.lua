@@ -30,6 +30,86 @@ function cmd.problems(options)
     picker.question(p, options)
 end
 
+---@param slug string
+---@param options? table<string, any>
+function cmd.open_study_plan(slug, options)
+    require("leetcode.utils").auth_guard()
+
+    local study_plan = require("leetcode.api.study_plan")
+    local StudyPlanPopup = require("leetcode-ui.popup.study-plan")
+
+    study_plan.detail(slug, function(detail, err)
+        if err or not detail then
+            return log.err(err)
+        end
+
+        study_plan.set_current_slug(detail.slug)
+        StudyPlanPopup(detail, options):mount()
+    end)
+end
+
+---@param options? table<string, string[]>
+function cmd.study_plan(options)
+    require("leetcode.utils").auth_guard()
+
+    options = options or {}
+    local slug = options.plan and options.plan[1]
+    if slug and slug ~= "" then
+        return cmd.open_study_plan(slug, options)
+    end
+
+    local study_plan = require("leetcode.api.study_plan")
+    local picker = require("leetcode.picker")
+    study_plan.list(function(plans, err)
+        if err or not plans then
+            return log.err(err)
+        end
+        picker.study_plan(plans, options)
+    end, true)
+end
+
+---@param options? table<string, string[]>
+function cmd.study_plan_current(options)
+    require("leetcode.utils").auth_guard()
+
+    local study_plan = require("leetcode.api.study_plan")
+    local slug = (options and options.plan and options.plan[1]) or study_plan.get_current_slug()
+    if not slug then
+        return cmd.study_plan(options)
+    end
+    cmd.open_study_plan(slug, options)
+end
+
+---@param options? table<string, string[]>
+function cmd.study_plan_next(options)
+    require("leetcode.utils").auth_guard()
+
+    local study_plan = require("leetcode.api.study_plan")
+    local slug = (options and options.plan and options.plan[1]) or study_plan.get_current_slug()
+    if not slug then
+        return cmd.study_plan(options)
+    end
+
+    study_plan.detail(slug, function(detail, err)
+        if err or not detail then
+            return log.err(err)
+        end
+
+        study_plan.set_current_slug(detail.slug)
+        local Question = require("leetcode-ui.question")
+        local question_picker = require("leetcode.picker.question")
+        local candidates = question_picker.filter(detail.questions, options or {})
+
+        for _, q in ipairs(candidates) do
+            if q.status ~= "ac" and (not q.paid_only or config.auth.is_premium) then
+                return Question(q):mount()
+            end
+        end
+
+        log.info(t("All questions in this study plan are completed"))
+    end)
+end
+
 ---@param cb? function
 function cmd.cookie_prompt(cb)
     local cookie = require("leetcode.cache.cookie")
@@ -536,8 +616,8 @@ function cmd.rec_complete(args, options, cmds)
         return {}
     end
 
-    if not cmds._args and cmds[args[1]] then
-        return cmd.rec_complete(args, options, cmds[table.remove(args, 1)])
+    if rawget(cmds, args[1]) and #args > 1 then
+        return cmd.rec_complete(args, options, rawget(cmds, table.remove(args, 1)))
     end
 
     local txt, keys = args[#args], cmds_keys(cmds)
@@ -549,7 +629,7 @@ function cmd.rec_complete(args, options, cmds)
         option_keys = vim.tbl_map(function(key)
             return ("%s="):format(key)
         end, option_keys)
-        keys = vim.tbl_extend("force", keys, option_keys)
+        keys = vim.list_extend(keys, option_keys)
 
         local s = vim.split(txt, "=")
         if s[2] and cmds._args[s[1]] then
@@ -634,6 +714,26 @@ cmd.commands = {
         cmd.problems,
         _args = arguments.list,
     },
+    studyplan = setmetatable({
+        cmd.study_plan,
+        list = { cmd.study_plan, _args = arguments.studyplan },
+        current = { cmd.study_plan_current, _args = arguments.studyplan },
+        next = { cmd.study_plan_next, _args = arguments.studyplan },
+        _args = arguments.studyplan,
+    }, {
+        __index = function(_, key)
+            if type(key) ~= "string" or key:sub(1, 1) == "_" then
+                return nil
+            end
+            return {
+                function(opts)
+                    opts = opts or {}
+                    opts.plan = { key }
+                    cmd.study_plan(opts)
+                end,
+            }
+        end,
+    }),
     random = {
         cmd.random_question,
         _args = arguments.random,

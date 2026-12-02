@@ -179,4 +179,76 @@ queries.session_progress = [[
         }
     ]]
 
+queries.study_plan_catalogs = [[
+        query studyPlanCatalogs {
+            ad_features: studyPlansV2AdFeature {
+                slug
+                name
+                highlight
+                question_num: questionNum
+                premium_only: premiumOnly
+                on_going: onGoing
+            }
+            catalogs: studyPlanV2Catalogs {
+                slug
+                name
+            }
+            my_ongoing: studyPlanV2UserProgresses(progressType: ON_GOING, offset: 0, limit: 50) {
+                total
+                progresses: planUserProgresses {
+                    finished_num: finishedQuestionNum
+                    plan {
+                        slug
+                        name
+                        highlight
+                        question_num: questionNum
+                        premium_only: premiumOnly
+                        on_going: onGoing
+                    }
+                }
+            }
+        }
+    ]]
+
+queries.study_plan_detail = [[
+        query studyPlanDetail($slug: String!) {
+            detail: studyPlanV2Detail(planSlug: $slug) {
+                slug
+                name
+                highlight
+                premium_only: premiumOnly
+                on_going: onGoing
+                question_num: questionNum
+                sub_groups: planSubGroups {
+                    slug
+                    name
+                    premium_only: premiumOnly
+                    questions {
+                        id
+                        frontend_id: questionFrontendId
+                        title
+                        title_slug: titleSlug
+                        difficulty
+                        paid_only: paidOnly
+                        status
+                    }
+                }
+            }
+            progress: studyPlanV2ProgressDetail(planSlug: $slug) {
+                id
+                status
+                finished_num: finishedQuestionNum
+                detail: studyPlanDetail {
+                    sub_groups: planSubGroups {
+                        slug
+                        questions {
+                            title_slug: titleSlug
+                            status
+                        }
+                    }
+                }
+            }
+        }
+    ]]
+
 return queries

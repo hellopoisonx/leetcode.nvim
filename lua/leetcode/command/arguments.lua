@@ -81,6 +81,19 @@ arguments.list = {
     status = { "ac", "notac", "todo" },
 }
 
+arguments.studyplan = {
+    plan = {
+        "top-interview-150",
+        "top-100-liked",
+        "leetcode-75",
+        "dynamic-programming",
+        "programming-skills",
+        "sql-free-50",
+    },
+    difficulty = { "easy", "medium", "hard" },
+    status = { "ac", "past_ac", "notac", "todo" },
+}
+
 arguments.random = {
     difficulty = { "easy", "medium", "hard" },
     status = { "ac", "notac", "todo" },

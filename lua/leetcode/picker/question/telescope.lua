@@ -47,7 +47,7 @@ return function(questions, opts)
 
     pickers
         .new(theme, {
-            prompt_title = t("Select a Question"),
+            prompt_title = (opts and opts._title) or t("Select a Question"),
             finder = finders.new_table({
                 results = items,
                 entry_maker = entry_maker,

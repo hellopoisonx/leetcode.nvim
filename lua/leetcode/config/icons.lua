@@ -18,6 +18,7 @@ local icons = {
 icons.hl = {
     status = {
         ac = { icons.status.ac, "leetcode_easy" },
+        past_ac = { icons.status.ac, "leetcode_alt" },
         notac = { icons.status.notac, "leetcode_medium" },
         -- todo = { icons.status.todo, "leetcode_alt" },
     },

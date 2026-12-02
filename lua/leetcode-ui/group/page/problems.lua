@@ -33,10 +33,17 @@ local daily = Button("Daily", {
     on_press = cmd.qot,
 })
 
+local study_plan = Button("Study Plan", {
+    icon = "󰠠",
+    sc = "s",
+    on_press = cmd.study_plan,
+})
+
 local back = BackButton("menu")
 
 page:insert(Buttons({
     list,
+    study_plan,
     random,
     daily,
     back,

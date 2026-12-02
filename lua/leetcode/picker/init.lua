@@ -63,7 +63,7 @@ local function resolve_provider()
     assert(
         picker,
         ("Picker `%s` is not supported. Available pickers: `%s`") --
-            :format(provider, available_pickers)
+        :format(provider, available_pickers)
     )
 
     local ok = picker.is_available()
@@ -121,6 +121,10 @@ end
 
 function P.question(...)
     P.pick("question", ...)
+end
+
+function P.study_plan(...)
+    P.pick("study_plan", ...)
 end
 
 function P.tabs()

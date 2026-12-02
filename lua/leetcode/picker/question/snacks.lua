@@ -32,7 +32,7 @@ return function(questions, opts)
             end, item.item.entry)
             return ret
         end,
-        title = t("Select a Question"),
+        title = (opts and opts._title) or t("Select a Question"),
         layout = {
             preset = "select",
             preview = false,

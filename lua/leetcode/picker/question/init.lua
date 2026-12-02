@@ -16,7 +16,7 @@ P.height = 0.6
 ---
 ---@return lc.cache.Question[]
 function P.filter(items, opts)
-    if vim.tbl_isempty(opts or {}) then
+    if vim.tbl_isempty(opts or {}) or (not opts.difficulty and not opts.status) then
         return items
     end
 
@@ -66,9 +66,18 @@ end
 local function display_question(question)
     local index = { question.frontend_id .. ".", "leetcode_normal" }
     local title = { utils.translate(question.title, question.title_cn) }
-    local ac_rate = { ("(%.1f%%)"):format(question.ac_rate), "leetcode_ref" }
+    local suffix
+    if question.group_name and question.group_name ~= "" then
+        local rate = question.ac_rate
+                and question.ac_rate > 0
+                and ("(%.1f%%) "):format(question.ac_rate)
+            or ""
+        suffix = { ("%s[%s]"):format(rate, question.group_name), "leetcode_ref" }
+    else
+        suffix = { ("(%.1f%%)"):format(question.ac_rate), "leetcode_ref" }
+    end
 
-    return unpack({ index, title, ac_rate })
+    return unpack({ index, title, suffix })
 end
 
 function P.entry(item)
@@ -81,11 +90,12 @@ end
 
 ---@param item lc.cache.Question
 function P.ordinal(item)
-    return ("%s. %s %s %s"):format(
+    return ("%s. %s %s %s %s"):format(
         tostring(item.frontend_id),
         item.title,
         item.title_cn,
-        item.title_slug
+        item.title_slug,
+        item.group_name or ""
     )
 end
 

@@ -160,3 +160,45 @@ queries.session_progress = [[
             }
         }
     ]]
+
+queries.study_plan_detail = [[
+        query studyPlanDetail($slug: String!) {
+            detail: studyPlanV2Detail(planSlug: $slug) {
+                slug
+                name
+                highlight
+                premium_only: premiumOnly
+                on_going: onGoing
+                question_num: questionNum
+                sub_groups: planSubGroups {
+                    slug
+                    name
+                    premium_only: premiumOnly
+                    questions {
+                        id
+                        frontend_id: questionFrontendId
+                        title
+                        translated_title: translatedTitle
+                        title_slug: titleSlug
+                        difficulty
+                        paid_only: paidOnly
+                        status
+                    }
+                }
+            }
+            progress: studyPlanV2ProgressDetail(planSlug: $slug) {
+                id
+                status
+                finished_num: finishedQuestionNum
+                detail: studyPlanDetail {
+                    sub_groups: planSubGroups {
+                        slug
+                        questions {
+                            title_slug: titleSlug
+                            status
+                        }
+                    }
+                }
+            }
+        }
+    ]]

@@ -23,7 +23,7 @@ return function(questions, opts)
     local res = picker.start({
         source = {
             items = finder_items,
-            name = t("Select a Question"),
+            name = (opts and opts._title) or t("Select a Question"),
 
             choose = function(item)
                 if completed then

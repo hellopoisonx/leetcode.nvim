@@ -22,6 +22,7 @@ function ResultPopup:handle(item)
 
     if item._.submission then
         local status = item.status_code == 10 and "ac" or "notac"
+        self.console.question.cache.status = status
         problemlist.change_status(self.console.question.q.title_slug, status)
         if status == "ac" then
             config.stats.update_streak()
