@@ -336,7 +336,7 @@ theme = {
 ### image support
 
 > [!NOTE]
-> Requires [image.nvim] v1.4.0+ which fixed text wrapping support (see https://github.com/3rd/image.nvim/pull/266)
+> Works with [image.nvim] v1.4.0+ (text wrapping fix: https://github.com/3rd/image.nvim/pull/266), or natively in Kitty/Ghostty terminals with `curl` and ImageMagick (`magick`/`convert`).
 
 
 ```lua

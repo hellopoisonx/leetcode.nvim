@@ -10,9 +10,12 @@ function Img:contents()
     local grp = Group()
 
     local alt = self.data.attrs.alt
-    local link = (self.data.attrs.src or ""):gsub("：", ":")
+    local link = vim.trim((self.data.attrs.src or ""):gsub("：", ":"))
+    if link:match("^//") then
+        link = "https:" .. link
+    end
 
-    grp:append("[", "leetcode_alt")
+    grp:append("![", "leetcode_alt")
     grp:append((alt and alt ~= "") and alt or "img", "leetcode_ref")
     grp:append("]", "leetcode_alt")
     grp:append("(", "leetcode_alt")

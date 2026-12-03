@@ -1,7 +1,5 @@
 local config = require("leetcode.config")
-local img_ok, image_api = pcall(require, "image")
-local img_sup = img_ok and config.user.image_support
-
+local Image = require("leetcode-ui.image")
 local Group = require("leetcode-ui.group")
 local Padding = require("leetcode-ui.lines.padding")
 local Split = require("leetcode-ui.split")
@@ -22,9 +20,23 @@ local group_id = vim.api.nvim_create_augroup("leetcode_description", { clear = t
 function Description:autocmds()
     vim.api.nvim_create_autocmd("WinResized", {
         group = group_id,
-        buffer = self.bufnr,
         callback = function()
-            self:draw()
+            if self._unmounted or not (self.bufnr and vim.api.nvim_buf_is_valid(self.bufnr)) then
+                return true
+            end
+            if self.winid and vim.tbl_contains(vim.v.event.windows or {}, self.winid) then
+                self:draw()
+            end
+        end,
+    })
+
+    vim.api.nvim_create_autocmd("BufWipeout", {
+        group = group_id,
+        buffer = self.bufnr,
+        once = true,
+        callback = function()
+            self._unmounted = true
+            Image.clear(self)
         end,
     })
 end
@@ -60,9 +72,7 @@ function Description:mount()
     })
     ui_utils.win_set_winfixbuf(self.winid)
 
-    if not img_ok and config.user.image_support then
-        log.error("image.nvim not found but `image_support` is enabled")
-    end
+    Image.warn_if_unavailable()
 
     self:draw()
     self:autocmds()
@@ -75,35 +85,18 @@ function Description:draw()
 end
 
 function Description:draw_imgs()
-    if not img_sup then
-        return
-    end
+    Image.render(self)
+end
 
-    local lines = vim.api.nvim_buf_get_lines(self.bufnr, 1, -1, false)
-    for i, line in ipairs(lines) do
-        for link in line:gmatch("%((http[s]?://%S+)%)") do
-            local img = self.images[link]
+function Description:show()
+    Description.super.show(self)
+    self:draw_imgs()
+end
 
-            if not img then
-                self.images[link] = {}
-
-                image_api.from_url(link, {
-                    buffer = self.bufnr,
-                    window = self.winid,
-                    with_virtual_padding = true,
-                }, function(image)
-                    if not image then
-                        return
-                    end
-
-                    self.images[link] = image
-                    image:render({ y = i + 1 })
-                end)
-            elseif not vim.tbl_isempty(img) then
-                img:clear(true)
-            end
-        end
-    end
+function Description:unmount()
+    self._unmounted = true
+    Image.clear(self)
+    Description.super.unmount(self)
 end
 
 function Description:toggle_stats()

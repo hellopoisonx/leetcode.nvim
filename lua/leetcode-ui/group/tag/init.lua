@@ -89,7 +89,7 @@ function Tag:get_attr(node)
         if ntype == "attribute_name" and child:named() then
             attr.name = self:get_text(child)
         elseif ntype == "quoted_attribute_value" and child:named() then
-            attr.value = self:get_text(child):gsub("\"", "")
+            attr.value = self:get_text(child):gsub("^['\"]", ""):gsub("['\"]$", "")
         end
     end
 
