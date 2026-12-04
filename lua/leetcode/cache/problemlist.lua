@@ -23,6 +23,9 @@ local hist = nil
 ---@field ac_rate number
 ---@field difficulty "Easy" | "Medium" | "Hard"
 ---@field topic_tags { name:string, slug: string }
+---@field group_name? string
+---@field group_slug? string
+---@field study_plan_slug? string
 
 ---@class lc.cache.Problemlist
 local Problemlist = {}

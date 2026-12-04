@@ -70,11 +70,13 @@ end
 ---@param q lc.ui.Question
 ---@param body lc.Interpret.body|string
 ---@param callback function
-function interpreter.run(submit, q, body, callback)
+---@param opts? { headers?: table<string, string> }
+function interpreter.run(submit, q, body, callback, opts)
     local url = (submit and urls.submit or urls.interpret):format(q.q.title_slug)
 
     interpreter.fetch(url, {
         body = body,
+        headers = opts and opts.headers,
         callback = function(res, err)
             if err then
                 if err.status == 429 then
@@ -104,6 +106,7 @@ end
 function interpreter.fetch(url, opts)
     utils.post(url, {
         body = opts.body,
+        headers = opts.headers,
         callback = opts.callback,
     })
 end

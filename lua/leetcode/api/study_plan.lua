@@ -78,6 +78,51 @@ function StudyPlan.set_current_slug(slug)
     end)
 end
 
+function StudyPlan.invalidate_plans_cache()
+    StudyPlan._plans_cache = nil
+end
+
+---@param link? string
+---@return string|nil
+local function parse_slug_from_link(link)
+    if type(link) ~= "string" then
+        return nil
+    end
+    if not link:find("envType=study%-plan%-v2") then
+        return nil
+    end
+    local slug = link:match("[?&]envId=([^&#]+)")
+    if slug and slug ~= "" then
+        return slug
+    end
+end
+
+---@param question lc.ui.Question
+---@return string|nil
+function StudyPlan.resolve_slug(question)
+    local cache = question and question.cache
+    if cache then
+        if type(cache.study_plan_slug) == "string" and cache.study_plan_slug ~= "" then
+            return cache.study_plan_slug
+        end
+        local from_link = parse_slug_from_link(cache.link)
+        if from_link then
+            return from_link
+        end
+    end
+
+    local sidebar = _Lc_state.study_plan_sidebar
+    local title_slug = (question and question.q and question.q.title_slug)
+        or (cache and cache.title_slug)
+    if sidebar and sidebar.active and sidebar.detail and title_slug then
+        for _, q in ipairs(sidebar.detail.questions or {}) do
+            if q.title_slug == title_slug then
+                return sidebar.detail.slug
+            end
+        end
+    end
+end
+
 ---@param plans lc.StudyPlan.Item[]
 local function sync_slugs(plans)
     local seen = {}
@@ -355,6 +400,7 @@ function StudyPlan.detail(slug, cb, opts)
                         topic_tags = cached and cached.topic_tags or {},
                         group_name = group_name,
                         group_slug = sg_slug,
+                        study_plan_slug = detail.slug,
                     }
 
                     table.insert(group_questions, item)

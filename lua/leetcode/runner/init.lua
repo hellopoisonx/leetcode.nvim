@@ -37,13 +37,21 @@ end
 function Runner:handle(submit)
     Runner.running = true
     local question = self.question
+    local study_plan = require("leetcode.api.study_plan")
+    local study_plan_slug = submit and study_plan.resolve_slug(question) or nil
 
     local body = {
         lang = question.lang,
         typed_code = self.question:editor_submit_lines(submit),
         question_id = question.q.id,
-        data_input = not submit and question.console.testcase:content(),
     }
+    if submit then
+        if study_plan_slug then
+            body.study_plan_slug = study_plan_slug
+        end
+    else
+        body.data_input = question.console.testcase:content()
+    end
 
     local judge = Judge:init()
     local function callback(item, state, err)
@@ -54,8 +62,16 @@ function Runner:handle(submit)
         if item then
             if item._.success then
                 judge:success(item.status_msg)
-                if submit and _Lc_state.study_plan_sidebar then
-                    _Lc_state.study_plan_sidebar:mark_solved(question.q.title_slug)
+                if submit then
+                    if study_plan_slug or _Lc_state.study_plan_sidebar then
+                        study_plan.invalidate_plans_cache()
+                    end
+                    if _Lc_state.study_plan_sidebar then
+                        _Lc_state.study_plan_sidebar:mark_solved(
+                            question.q.title_slug,
+                            study_plan_slug
+                        )
+                    end
                 end
             else
                 judge:error(item.status_msg)
@@ -71,8 +87,21 @@ function Runner:handle(submit)
         end
     end
 
+    local req_opts
+    if submit and study_plan_slug then
+        req_opts = {
+            headers = {
+                ["Referer"] = ("https://leetcode.%s/problems/%s/?envType=study-plan-v2&envId=%s"):format(
+                    config.domain,
+                    question.q.title_slug,
+                    study_plan_slug
+                ),
+            },
+        }
+    end
+
     leetbody:write(vim.json.encode(body), "w")
-    interpreter.run(submit, question, leetbody:absolute(), callback)
+    interpreter.run(submit, question, leetbody:absolute(), callback, req_opts)
 end
 
 ---@param question lc.ui.Question

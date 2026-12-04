@@ -629,6 +629,13 @@ function StudyPlanSidebar:jump_to_question(q)
         local tabp = vim.api.nvim_get_current_tabpage()
         for _, tab in ipairs(utils.question_tabs()) do
             if tab.tabpage == tabp and tab.question.winid then
+                local plan_slug = q.study_plan_slug or (self.detail and self.detail.slug)
+                if plan_slug and tab.question.cache then
+                    tab.question.cache.study_plan_slug = plan_slug
+                    if q.link then
+                        tab.question.cache.link = q.link
+                    end
+                end
                 pcall(vim.api.nvim_set_current_win, tab.question.winid)
                 return
             end
@@ -707,6 +714,22 @@ function StudyPlanSidebar:close()
     self:_hide_window()
 end
 
+---@param detail lc.StudyPlan.Detail
+function StudyPlanSidebar:_apply_detail(detail)
+    self.detail = detail
+    if self.active and self.winid and vim.api.nvim_win_is_valid(self.winid) then
+        local cursor_ok, cursor = pcall(vim.api.nvim_win_get_cursor, self.winid)
+        self:render_tree()
+        if cursor_ok and self.bufnr and vim.api.nvim_buf_is_valid(self.bufnr) then
+            local max_lnum = vim.api.nvim_buf_line_count(self.bufnr)
+            pcall(vim.api.nvim_win_set_cursor, self.winid, {
+                math.min(cursor[1], max_lnum),
+                cursor[2],
+            })
+        end
+    end
+end
+
 ---@param silent? boolean
 function StudyPlanSidebar:refresh(silent)
     local study_plan = require("leetcode.api.study_plan")
@@ -722,24 +745,55 @@ function StudyPlanSidebar:refresh(silent)
             end
             return
         end
-        self.detail = detail
-        if self.active and self.winid and vim.api.nvim_win_is_valid(self.winid) then
-            local cursor_ok, cursor = pcall(vim.api.nvim_win_get_cursor, self.winid)
-            self:render_tree()
-            if cursor_ok and self.bufnr and vim.api.nvim_buf_is_valid(self.bufnr) then
-                local max_lnum = vim.api.nvim_buf_line_count(self.bufnr)
-                pcall(vim.api.nvim_win_set_cursor, self.winid, {
-                    math.min(cursor[1], max_lnum),
-                    cursor[2],
-                })
-            end
-        end
+        self:_apply_detail(detail)
     end, { silent = silent })
 end
 
+---@param slug string
 ---@param title_slug string
-function StudyPlanSidebar:mark_solved(title_slug)
+---@param attempt? integer
+function StudyPlanSidebar:_sync_solved(slug, title_slug, attempt)
+    local delays = { 800, 1200, 2000 }
+    attempt = attempt or 1
+    local delay = delays[attempt]
+    if not delay then
+        return
+    end
+
+    vim.defer_fn(function()
+        if not self.detail or self.detail.slug ~= slug then
+            return
+        end
+        local study_plan = require("leetcode.api.study_plan")
+        study_plan.detail(slug, function(detail, err)
+            if err or not detail or not self.detail or self.detail.slug ~= slug then
+                return
+            end
+
+            local confirmed = false
+            for _, q in ipairs(detail.questions or {}) do
+                if q.title_slug == title_slug and q.status == "ac" then
+                    confirmed = true
+                    break
+                end
+            end
+
+            if confirmed or attempt >= #delays then
+                self:_apply_detail(detail)
+            else
+                self:_sync_solved(slug, title_slug, attempt + 1)
+            end
+        end, { silent = true })
+    end, delay)
+end
+
+---@param title_slug string
+---@param plan_slug? string
+function StudyPlanSidebar:mark_solved(title_slug, plan_slug)
     if not (self.detail and title_slug) then
+        return
+    end
+    if plan_slug and plan_slug ~= "" and self.detail.slug ~= plan_slug then
         return
     end
 
@@ -778,7 +832,7 @@ function StudyPlanSidebar:mark_solved(title_slug)
         self:render_tree()
     end
 
-    self:refresh(true)
+    self:_sync_solved(self.detail.slug, title_slug, 1)
 end
 
 function StudyPlanSidebar:switch_plan()

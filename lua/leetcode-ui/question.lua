@@ -322,6 +322,17 @@ end
 function Question:mount()
     local tabp = utils.detect_duplicate_question(self.cache.title_slug, config.lang)
     if tabp then
+        if self.cache.study_plan_slug and self.cache.study_plan_slug ~= "" then
+            for _, tab in ipairs(utils.question_tabs()) do
+                if tab.tabpage == tabp and tab.question and tab.question.cache then
+                    tab.question.cache.study_plan_slug = self.cache.study_plan_slug
+                    if self.cache.link then
+                        tab.question.cache.link = self.cache.link
+                    end
+                    break
+                end
+            end
+        end
         return pcall(vim.api.nvim_set_current_tabpage, tabp)
     end
 
