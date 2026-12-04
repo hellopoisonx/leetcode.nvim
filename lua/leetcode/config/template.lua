@@ -108,6 +108,14 @@ local M = {
         show_stats = true, ---@type boolean
     },
 
+    study_plan = {
+        sidebar = {
+            position = "right", ---@type lc.position
+
+            width = 36, ---@type lc.size
+        },
+    },
+
     ---@type lc.picker
     picker = { provider = nil },
 

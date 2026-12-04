@@ -44,6 +44,9 @@ function cmd.open_study_plan(slug, options)
         end
 
         study_plan.set_current_slug(detail.slug)
+        if _Lc_state.study_plan_sidebar and _Lc_state.study_plan_sidebar.active then
+            _Lc_state.study_plan_sidebar:open(detail, { focus = false })
+        end
         StudyPlanPopup(detail, options):mount()
     end)
 end
@@ -78,6 +81,33 @@ function cmd.study_plan_current(options)
         return cmd.study_plan(options)
     end
     cmd.open_study_plan(slug, options)
+end
+
+---@param options? table<string, string[]>
+function cmd.study_plan_sidebar(options)
+    require("leetcode.utils").auth_guard()
+
+    options = options or {}
+    local slug = options.plan and options.plan[1]
+    local StudyPlanSidebar = require("leetcode-ui.split.study-plan")
+    StudyPlanSidebar.get():toggle({ slug = slug, focus = true })
+end
+
+function cmd.study_plan_sidebar_refresh()
+    require("leetcode.utils").auth_guard()
+
+    local StudyPlanSidebar = require("leetcode-ui.split.study-plan")
+    StudyPlanSidebar.get():refresh(false)
+end
+
+---@param options? table<string, string[]>
+function cmd.study_plan_sidebar_focus(options)
+    require("leetcode.utils").auth_guard()
+
+    options = options or {}
+    local slug = options.plan and options.plan[1]
+    local StudyPlanSidebar = require("leetcode-ui.split.study-plan")
+    StudyPlanSidebar.get():focus({ slug = slug })
 end
 
 ---@param options? table<string, string[]>
@@ -719,6 +749,13 @@ cmd.commands = {
         list = { cmd.study_plan, _args = arguments.studyplan },
         current = { cmd.study_plan_current, _args = arguments.studyplan },
         next = { cmd.study_plan_next, _args = arguments.studyplan },
+        sidebar = {
+            cmd.study_plan_sidebar,
+            toggle = { cmd.study_plan_sidebar, _args = arguments.studyplan },
+            refresh = { cmd.study_plan_sidebar_refresh },
+            focus = { cmd.study_plan_sidebar_focus, _args = arguments.studyplan },
+            _args = arguments.studyplan,
+        },
         _args = arguments.studyplan,
     }, {
         __index = function(_, key)
@@ -734,6 +771,13 @@ cmd.commands = {
             }
         end,
     }),
+    sidebar = {
+        cmd.study_plan_sidebar,
+        toggle = { cmd.study_plan_sidebar, _args = arguments.studyplan },
+        refresh = { cmd.study_plan_sidebar_refresh },
+        focus = { cmd.study_plan_sidebar_focus, _args = arguments.studyplan },
+        _args = arguments.studyplan,
+    },
     random = {
         cmd.random_question,
         _args = arguments.random,

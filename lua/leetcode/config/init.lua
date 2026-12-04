@@ -4,6 +4,7 @@ local P = require("plenary.path")
 _Lc_state = {
     menu = nil, ---@type lc.ui.Menu
     questions = {}, ---@type lc.ui.Question[]
+    study_plan_sidebar = nil, ---@type lc.ui.StudyPlanSidebar|nil
 }
 
 local lazy_plugs = {}

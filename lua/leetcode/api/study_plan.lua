@@ -278,20 +278,26 @@ end
 
 ---@param slug string
 ---@param cb fun(detail: lc.StudyPlan.Detail|nil, err: lc.err|nil)
-function StudyPlan.detail(slug, cb)
-    local spinner = Spinner:start(t("Loading..."), "points")
+---@param opts? { silent?: boolean }
+function StudyPlan.detail(slug, cb, opts)
+    local silent = opts and opts.silent
+    local spinner = not silent and Spinner:start(t("Loading..."), "points") or nil
 
     utils.query(queries.study_plan_detail, { slug = slug }, {
         callback = function(res, err)
             if err or not res or not res.data then
-                spinner:error((err or {}).msg or "Failed to fetch study plan")
+                if spinner then
+                    spinner:error((err or {}).msg or "Failed to fetch study plan")
+                end
                 return cb(nil, err)
             end
 
             local detail = res.data.detail
             if not detail or detail == vim.NIL then
                 local not_found = { msg = ("Study plan `%s` not found"):format(slug) }
-                spinner:error(not_found.msg)
+                if spinner then
+                    spinner:error(not_found.msg)
+                end
                 return cb(nil, not_found)
             end
 
@@ -378,7 +384,9 @@ function StudyPlan.detail(slug, cb)
             end
 
             local question_num = tonumber(detail.question_num) or #questions
-            spinner:success(t("Finished"))
+            if spinner then
+                spinner:success(t("Finished"))
+            end
 
             cb({
                 slug = detail.slug,

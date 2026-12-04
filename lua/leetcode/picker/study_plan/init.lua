@@ -72,6 +72,9 @@ function P.select(selection, opts, close)
     if close then
         close()
     end
+    if opts and opts._on_select then
+        return opts._on_select(selection)
+    end
     require("leetcode.command").open_study_plan(selection.slug, opts)
 end
 

@@ -55,7 +55,13 @@ local function build_bottom_legend()
     legend:append(" " .. t("Unsolved"), "leetcode_alt")
     legend:append(" │ ", "leetcode_indent")
     legend:append(
-        ("<CR> %s  n %s  f %s  q %s "):format(t("Open/Toggle"), t("Next"), t("Search"), t("Close")),
+        ("<CR> %s  n %s  f %s  S %s  q %s "):format(
+            t("Open/Toggle"),
+            t("Next"),
+            t("Search"),
+            t("Sidebar"),
+            t("Close")
+        ),
         "leetcode_alt"
     )
     return legend
@@ -285,6 +291,14 @@ function StudyPlanPopup:populate()
         self:close()
         vim.schedule(function()
             require("leetcode.picker").question(detail.questions, opts)
+        end)
+    end, map_opts)
+
+    self:map("n", "S", function()
+        local detail = self.detail
+        self:close()
+        vim.schedule(function()
+            require("leetcode-ui.split.study-plan").get():open(detail, { focus = true })
         end)
     end, map_opts)
 

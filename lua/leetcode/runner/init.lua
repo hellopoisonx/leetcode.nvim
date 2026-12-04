@@ -54,6 +54,9 @@ function Runner:handle(submit)
         if item then
             if item._.success then
                 judge:success(item.status_msg)
+                if submit and _Lc_state.study_plan_sidebar then
+                    _Lc_state.study_plan_sidebar:mark_solved(question.q.title_slug)
+                end
             else
                 judge:error(item.status_msg)
             end
