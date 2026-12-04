@@ -121,11 +121,23 @@ function StudyPlanSidebar:_setup_keymaps()
     local keys = config.user.keys
     local map_opts = { noremap = true, nowait = true }
 
-    local function toggle_or_open()
+    local function node_at_cursor()
         if not self.tree then
-            return
+            return nil
         end
-        local node = self.tree:get_node()
+        local winid = vim.api.nvim_get_current_win()
+        if vim.api.nvim_win_get_buf(winid) ~= self.bufnr then
+            winid = self.winid
+        end
+        if not (winid and vim.api.nvim_win_is_valid(winid)) then
+            return nil
+        end
+        local lnum = vim.api.nvim_win_get_cursor(winid)[1]
+        return self.tree:get_node(lnum)
+    end
+
+    local function toggle_or_open()
+        local node = node_at_cursor()
         if not node then
             return
         end
@@ -147,10 +159,7 @@ function StudyPlanSidebar:_setup_keymaps()
     self:map("n", keys.confirm, toggle_or_open, map_opts)
 
     self:map("n", { "o", "za" }, function()
-        if not self.tree then
-            return
-        end
-        local node = self.tree:get_node()
+        local node = node_at_cursor()
         if not node then
             return
         end
@@ -318,6 +327,7 @@ function StudyPlanSidebar:_show_window(focus)
         self.visible = false
         Split.show(self)
         self:_apply_buf_opts()
+        self:_setup_keymaps()
     end
 
     self.visible = true
@@ -387,8 +397,13 @@ function StudyPlanSidebar:render_tree()
     table.insert(nodes, NuiTree.Node({ kind = "footer_1" }))
     table.insert(nodes, NuiTree.Node({ kind = "footer_2" }))
 
+    ui_utils.buf_set_opts(self.bufnr, { modifiable = true, readonly = false })
+    vim.api.nvim_buf_clear_namespace(self.bufnr, -1, 0, -1)
+    vim.api.nvim_buf_set_lines(self.bufnr, 0, -1, false, {})
+
     self.tree = NuiTree({
         bufnr = self.bufnr,
+        ns_id = self.ns_id,
         nodes = nodes,
         prepare_node = function(node)
             local line = Line()
@@ -523,6 +538,7 @@ function StudyPlanSidebar:render_tree()
     })
 
     self.tree:render()
+    ui_utils.buf_set_opts(self.bufnr, { modifiable = false, readonly = false })
 end
 
 ---@param group_slug string
@@ -624,22 +640,35 @@ function StudyPlanSidebar:jump_to_question(q)
         return log.warn(t("Question is for premium users only"))
     end
 
-    local cur_slug = current_question_slug()
-    if cur_slug == q.title_slug then
-        local tabp = vim.api.nvim_get_current_tabpage()
-        for _, tab in ipairs(utils.question_tabs()) do
-            if tab.tabpage == tabp and tab.question.winid then
-                local plan_slug = q.study_plan_slug or (self.detail and self.detail.slug)
-                if plan_slug and tab.question.cache then
-                    tab.question.cache.study_plan_slug = plan_slug
-                    if q.link then
-                        tab.question.cache.link = q.link
-                    end
-                end
-                pcall(vim.api.nvim_set_current_win, tab.question.winid)
-                return
+    local cur_tabp = vim.api.nvim_get_current_tabpage()
+    local matched_tab = nil
+    for _, tab in ipairs(utils.question_tabs()) do
+        if tab.question and tab.question.q and tab.question.q.title_slug == q.title_slug then
+            matched_tab = tab
+            if tab.tabpage == cur_tabp then
+                break
             end
         end
+    end
+
+    if matched_tab then
+        local plan_slug = q.study_plan_slug or (self.detail and self.detail.slug)
+        if plan_slug and matched_tab.question.cache then
+            matched_tab.question.cache.study_plan_slug = plan_slug
+            if q.link then
+                matched_tab.question.cache.link = q.link
+            end
+        end
+        if
+            matched_tab.tabpage ~= cur_tabp
+            and vim.api.nvim_tabpage_is_valid(matched_tab.tabpage)
+        then
+            pcall(vim.api.nvim_set_current_tabpage, matched_tab.tabpage)
+        end
+        if matched_tab.question.winid and vim.api.nvim_win_is_valid(matched_tab.question.winid) then
+            pcall(vim.api.nvim_set_current_win, matched_tab.question.winid)
+        end
+        return
     end
 
     require("leetcode-ui.question")(q):mount()

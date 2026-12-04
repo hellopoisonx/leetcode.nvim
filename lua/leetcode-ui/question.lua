@@ -93,7 +93,7 @@ end
 function Question:create_buffer()
     local path, existed = self:path()
 
-    vim.cmd("$tabe " .. path)
+    vim.cmd("$tabe " .. vim.fn.fnameescape(path))
     self.bufnr = vim.api.nvim_get_current_buf()
     self.winid = vim.api.nvim_get_current_win()
     ui_utils.win_set_winfixbuf(self.winid)
